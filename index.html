@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>HowzApp</title>
+  <meta name="theme-color" content="#075E54">
+  <meta name="description" content="A private chat for two.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!-- Loading -->
+  <section id="screen-loading" class="screen center">
+    <img src="icons/icon-192.png" alt="" class="logo-big">
+    <div class="spinner"></div>
+  </section>
+
+  <!-- Login / setup / join / forgot / enter key -->
+  <section id="screen-auth" class="screen center hidden">
+    <div class="card">
+      <img src="icons/icon-192.png" alt="" class="logo">
+      <h1>HowzApp</h1>
+      <p class="sub" id="auth-sub">A private chat for two.</p>
+
+      <div class="tabs hidden" id="auth-tabs">
+        <button data-tab="login" class="tab">Log in</button>
+        <button data-tab="join" class="tab">Join with key</button>
+      </div>
+
+      <!-- Person 1 -->
+      <form id="form-setup" class="hidden" autocomplete="off">
+        <p class="hint">👋 You're the first one here. Pick your username and password, then create the
+          <b>shared key</b> you'll send to your person.</p>
+        <label>Username<input name="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}"
+          autocapitalize="none" placeholder="e.g. roshan" autocomplete="username"></label>
+        <label>Password<input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
+        <label>Confirm password<input name="password2" type="password" required minlength="6" autocomplete="new-password"></label>
+        <label>Shared key
+          <div class="row">
+            <input name="key" required minlength="6" autocapitalize="none" placeholder="at least 6 characters">
+            <button type="button" class="btn-ghost" id="gen-key">🎲 Strong</button>
+          </div>
+        </label>
+        <p class="hint small" id="key-strength"></p>
+        <button class="btn" type="submit">Create HowzApp</button>
+      </form>
+
+      <!-- Person 2 -->
+      <form id="form-join" class="hidden" autocomplete="off">
+        <p class="hint">Got the shared key from your person? Enter it and choose your own username and password.</p>
+        <label>Shared key<input name="key" required autocapitalize="none" autocomplete="off"></label>
+        <label>Username<input name="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}"
+          autocapitalize="none" autocomplete="username"></label>
+        <label>Password<input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
+        <label>Confirm password<input name="password2" type="password" required minlength="6" autocomplete="new-password"></label>
+        <button class="btn" type="submit">Join</button>
+      </form>
+
+      <!-- Login -->
+      <form id="form-login" class="hidden">
+        <label>Username<input name="username" required autocapitalize="none" autocomplete="username"></label>
+        <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+        <label id="login-key-label">Shared key <span class="small muted">(only needed once per device)</span>
+          <input name="key" autocapitalize="none" autocomplete="off"></label>
+        <button class="btn" type="submit">Log in</button>
+        <button type="button" class="link" id="go-forgot">Forgot password?</button>
+      </form>
+
+      <!-- Forgot password -->
+      <form id="form-forgot" class="hidden" autocomplete="off">
+        <p class="hint">Use the shared key to set a new password.</p>
+        <label>Username<input name="username" required autocapitalize="none"></label>
+        <label>Shared key<input name="key" required autocapitalize="none"></label>
+        <label>New password<input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
+        <button class="btn" type="submit">Set new password</button>
+        <button type="button" class="link" id="back-login">Back to log in</button>
+      </form>
+
+      <!-- Logged in but this device needs the key -->
+      <form id="form-key" class="hidden" autocomplete="off">
+        <p class="hint">🔐 Enter the shared key to unlock your chat on this device.</p>
+        <label>Shared key<input name="key" required autocapitalize="none"></label>
+        <button class="btn" type="submit">Unlock</button>
+        <button type="button" class="link" id="key-logout">Log out</button>
+      </form>
+
+      <p class="error" id="auth-error"></p>
+    </div>
+  </section>
+
+  <!-- After creating: share the key -->
+  <section id="screen-share" class="screen center hidden">
+    <div class="card">
+      <h1>🎉 You're set up!</h1>
+      <p class="hint">Send these to your person. Best to share the key in person or by call, and save it somewhere safe.
+        <b>If both of you lose the key, the chat can't be recovered.</b></p>
+      <div class="keybox"><span class="muted small">App link</span><code id="share-link"></code></div>
+      <div class="keybox"><span class="muted small">Shared key</span><code id="share-key"></code></div>
+      <div class="row gap">
+        <button class="btn-ghost" id="share-copy">📋 Copy</button>
+        <button class="btn-ghost" id="share-native">📤 Share</button>
+      </div>
+      <button class="btn" id="share-done">Go to chat</button>
+    </div>
+  </section>
+
+  <!-- Chat -->
+  <section id="screen-chat" class="screen hidden">
+    <header class="topbar">
+      <div class="avatar" id="peer-avatar">?</div>
+      <div class="peer">
+        <div class="peer-name" id="peer-name">Waiting for your person…</div>
+        <div class="peer-status" id="peer-status"></div>
+      </div>
+      <button class="icon-btn" id="menu-btn" aria-label="Menu">⋮</button>
+    </header>
+    <div class="banner hidden" id="reset-banner"></div>
+    <div class="msg-wrap">
+    <main id="messages" class="messages">
+      <button class="load-more hidden" id="load-more">Load earlier messages</button>
+      <div id="msg-list"></div>
+      <div class="empty hidden" id="empty-state">🔒 Messages are end-to-end encrypted with your shared key.<br>Say hi! 👋</div>
+    </main>
+    <button class="jump hidden" id="jump-btn" aria-label="Scroll to latest">⌄</button>
+    </div>
+    <div class="reply-bar hidden" id="reply-bar">
+      <div class="reply-preview" id="reply-preview"></div>
+      <button class="icon-btn" id="reply-cancel" aria-label="Cancel reply">✕</button>
+    </div>
+    <footer class="composer" id="composer">
+      <button class="icon-btn" id="attach-btn" aria-label="Attach photo, video or GIF">📎</button>
+      <textarea id="text-input" rows="1" placeholder="Message" enterkeyhint="send"></textarea>
+      <button class="send-btn" id="send-btn" aria-label="Send">🎤</button>
+      <input type="file" id="file-input" accept="image/*,video/*" multiple hidden>
+    </footer>
+    <footer class="composer recording hidden" id="recorder">
+      <button class="icon-btn" id="rec-cancel" aria-label="Discard">🗑️</button>
+      <div class="rec-info"><span class="rec-dot"></span><span id="rec-time">0:00</span> Recording…</div>
+      <button class="send-btn" id="rec-send" aria-label="Send voice note">➤</button>
+    </footer>
+  </section>
+
+  <!-- Overlays -->
+  <div id="modal" class="modal hidden"><div class="modal-card" id="modal-card"></div></div>
+  <div id="sheet" class="modal hidden"><div class="sheet" id="sheet-card"></div></div>
+  <div id="viewer" class="viewer hidden"><button class="icon-btn viewer-close" id="viewer-close">✕</button><div id="viewer-body"></div></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="vendor/supabase.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
